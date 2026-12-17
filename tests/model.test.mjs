@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validDate,amount,entry,workspace,totals,gaps} from "../src/model.mjs";
+const base={"id":"a","kind":"deposit","date":"2026-12-17","title":"Deposit","notes":"","detail":"payment","cents":10000};
+test("leap day",()=>assert.equal((()=>validDate("2024-02-29")===true)(),true));
+test("invalid day",()=>assert.equal((()=>!validDate("2026-02-29"))(),true));
+test("integer cents",()=>assert.equal((()=>amount("12.34")===1234)(),true));
+test("negative amount",()=>assert.equal((()=>{try{amount("-1");return false}catch{return true}})(),true));
+test("zero amount",()=>assert.equal((()=>{try{amount("0");return false}catch{return true}})(),true));
+test("excess precision",()=>assert.equal((()=>{try{amount("1.234");return false}catch{return true}})(),true));
+test("deposit balance",()=>assert.equal((()=>totals([entry(base),entry({...base,id:"b",detail:"refund",cents:2000}),entry({...base,id:"c",detail:"deduction",cents:1000})]).balance===7000)(),true));
+test("unknown transaction",()=>assert.equal((()=>{try{entry({...base,detail:"other"});return false}catch{return true}})(),true));
+test("duplicate IDs",()=>assert.equal((()=>{try{workspace({version:1,property:"Demo",currency:"EUR",entries:[base,base]});return false}catch{return true}})(),true));
+test("roundtrip",()=>assert.equal((()=>workspace(JSON.parse(JSON.stringify({version:1,property:"Demo",currency:"EUR",entries:[base]}))).entries[0].cents===10000)(),true));
+test("risk gap",()=>assert.equal((()=>gaps([entry({...base,kind:"maintenance",detail:"open"})]).open===1)(),true));
+test("invalid workspace",()=>assert.equal((()=>{try{workspace({version:2,property:"",currency:"EUR",entries:[]});return false}catch{return true}})(),true));
+test("empty meter reading",()=>assert.equal((()=>{try{entry({...base,kind:"meter",detail:""});return false}catch{return true}})(),true));
+test("invalid currency",()=>assert.equal((()=>{try{workspace({version:1,property:"",currency:"euro",entries:[]});return false}catch{return true}})(),true));
