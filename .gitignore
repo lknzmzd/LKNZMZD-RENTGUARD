@@ -6,3 +6,7 @@ rentguard-backup*.json
 *.pdf
 private/
 data/
+rentguard-photo-manifest*.json
+rentguard-*.png
+test-results/
+playwright-report/
